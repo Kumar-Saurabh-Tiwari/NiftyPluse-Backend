@@ -7,9 +7,11 @@ const alertSchema = new mongoose.Schema(
     condition: { type: String, enum: ['above', 'below'], required: true },
     targetPrice: { type: Number, required: true, min: 0 },
     note: { type: String, default: '', maxlength: 240 },
+    notifyByEmail: { type: Boolean, default: true },
     active: { type: Boolean, default: true },
     triggeredAt: { type: Date, default: null },
     triggerPrice: { type: Number, default: null },
+    emailDeliveryStatus: { type: String, enum: ['pending', 'sent', 'failed', 'skipped'], default: 'pending' },
   },
   { timestamps: true }
 );
@@ -23,9 +25,11 @@ export function presentAlert(alert) {
     condition: alert.condition,
     targetPrice: alert.targetPrice,
     note: alert.note,
+    notifyByEmail: alert.notifyByEmail,
     active: alert.active,
     triggeredAt: alert.triggeredAt,
     triggerPrice: alert.triggerPrice,
+    emailDeliveryStatus: alert.emailDeliveryStatus,
     createdAt: alert.createdAt,
   };
 }

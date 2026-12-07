@@ -10,11 +10,15 @@ import * as alerts from '../controllers/alertController.js';
 import * as ai from '../controllers/aiController.js';
 import { mongoState } from '../config/db.js';
 import { geminiConfigured } from '../services/geminiAnalyzer.js';
+import { brevoConfigured } from '../services/emailService.js';
 import {
   analyzeSchema,
   checkAlertsSchema,
   createAlertSchema,
   createJournalSchema,
+  emailCodeRequestSchema,
+  emailCodeVerifySchema,
+  emailPreferencesSchema,
   idParamsSchema,
   listAnalysisSchema,
   loginSchema,
@@ -43,6 +47,14 @@ const aiLimiter = rateLimit({
   message: { success: false, message: 'Analyzer limit reached. Wait a few minutes before the next reading.' },
 });
 
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many code requests. Wait a few minutes before trying again.' },
+});
+
 export function apiRouter() {
   const router = Router();
 
@@ -52,16 +64,23 @@ export function apiRouter() {
       service: 'niftypulse-api',
       mongo: mongoState(),
       ai: geminiConfigured() ? 'gemini' : 'rules',
+      email: brevoConfigured() ? 'brevo' : 'off',
     });
   });
 
   router.post('/auth/register', authLimiter, validate(registerSchema), asyncHandler(auth.register));
   router.post('/auth/login', authLimiter, validate(loginSchema), asyncHandler(auth.login));
+  router.post('/auth/verify-email', otpLimiter, validate(emailCodeVerifySchema), asyncHandler(auth.verifyEmail));
+  router.post('/auth/resend-verification', otpLimiter, validate(emailCodeRequestSchema), asyncHandler(auth.resendVerification));
+  router.post('/auth/request-otp', otpLimiter, validate(emailCodeRequestSchema), asyncHandler(auth.requestLoginOtp));
+  router.post('/auth/verify-otp', authLimiter, validate(emailCodeVerifySchema), asyncHandler(auth.verifyLoginOtp));
   router.post('/auth/refresh', authLimiter, validate(refreshSchema), asyncHandler(auth.refresh));
   router.post('/auth/logout', requireAuth, validate(logoutSchema), asyncHandler(auth.logout));
   router.get('/auth/me', requireAuth, asyncHandler(auth.me));
   router.patch('/auth/me', requireAuth, validate(updateMeSchema), asyncHandler(auth.updateMe));
   router.post('/auth/password', requireAuth, validate(passwordSchema), asyncHandler(auth.changePassword));
+  router.get('/notifications/preferences', requireAuth, asyncHandler(auth.getEmailPreferences));
+  router.put('/notifications/preferences', requireAuth, validate(emailPreferencesSchema), asyncHandler(auth.updateEmailPreferences));
 
   router.get('/workspace', requireAuth, asyncHandler(workspace.getWorkspace));
   router.put('/workspace', requireAuth, validate(workspaceSchema), asyncHandler(workspace.saveWorkspace));

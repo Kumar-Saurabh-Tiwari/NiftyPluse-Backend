@@ -26,4 +26,7 @@ export const env = {
     .filter(Boolean),
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
   geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash',
+  brevoApiKey: process.env.BREVO_API_KEY?.trim() || '',
+  brevoSenderEmail: process.env.BREVO_SENDER_EMAIL?.trim() || '',
+  brevoSenderName: process.env.BREVO_SENDER_NAME?.trim() || 'NiftyPulse',
 };

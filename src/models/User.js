@@ -13,6 +13,19 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
+    emailVerified: { type: Boolean, default: true },
+    emailVerificationCodeHash: { type: String, default: null },
+    emailVerificationExpiresAt: { type: Date, default: null },
+    emailVerificationAttempts: { type: Number, default: 0 },
+    loginOtpHash: { type: String, default: null },
+    loginOtpExpiresAt: { type: Date, default: null },
+    loginOtpAttempts: { type: Number, default: 0 },
+    emailPreferences: {
+      priceAlerts: { type: Boolean, default: true },
+      marketDigest: { type: Boolean, default: true },
+      fundUpdates: { type: Boolean, default: true },
+    },
+    lastMarketDigestAt: { type: Date, default: null },
     refreshTokens: { type: [refreshTokenSchema], default: [] },
   },
   { timestamps: true }
@@ -23,6 +36,7 @@ userSchema.methods.toPublic = function toPublic() {
     id: this._id.toString(),
     name: this.name,
     email: this.email,
+    emailVerified: this.emailVerified !== false,
     createdAt: this.createdAt,
   };
 };

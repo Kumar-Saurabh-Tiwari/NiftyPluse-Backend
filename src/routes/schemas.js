@@ -21,6 +21,28 @@ export const loginSchema = z.object({
   params: z.object({}).passthrough(),
 });
 
+export const emailCodeRequestSchema = z.object({
+  body: z.object({ email }),
+  query: z.object({}).passthrough(),
+  params: z.object({}).passthrough(),
+});
+
+export const emailCodeVerifySchema = z.object({
+  body: z.object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.') }),
+  query: z.object({}).passthrough(),
+  params: z.object({}).passthrough(),
+});
+
+export const emailPreferencesSchema = z.object({
+  body: z.object({
+    priceAlerts: z.boolean(),
+    marketDigest: z.boolean(),
+    fundUpdates: z.boolean(),
+  }),
+  query: z.object({}).passthrough(),
+  params: z.object({}).passthrough(),
+});
+
 export const refreshSchema = z.object({
   body: z.object({ refreshToken: z.string().min(10) }),
   query: z.object({}).passthrough(),
@@ -117,6 +139,7 @@ export const createAlertSchema = z.object({
     condition: z.enum(['above', 'below']),
     targetPrice: z.number().positive(),
     note: z.string().trim().max(240).optional().default(''),
+    notifyByEmail: z.boolean().optional().default(true),
   }),
   query: z.object({}).passthrough(),
   params: z.object({}).passthrough(),
