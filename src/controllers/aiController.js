@@ -13,12 +13,14 @@ export async function analyze(req, res) {
   const input = req.validated.body;
   const symbol = input.symbol.toUpperCase();
   const thesis = input.thesis?.trim() || '';
+  const investingExperience = req.user.investingExperience || null;
   const since = new Date(Date.now() - CACHE_MS);
   const recent = await Analysis.find({
     user: req.user._id,
     symbol,
     side: input.side,
     thesis,
+    investingExperience,
     provider: geminiConfigured() ? 'gemini' : 'rules',
     createdAt: { $gte: since },
   })
@@ -35,14 +37,14 @@ export async function analyze(req, res) {
   let result;
   if (geminiConfigured()) {
     try {
-      result = await analyzeWithGemini({ ...input, symbol, thesis });
+      result = await analyzeWithGemini({ ...input, symbol, thesis, investingExperience });
       provider = 'gemini';
     } catch (error) {
       console.error('Gemini analyzer failed, using rules fallback:', error.message);
-      result = analyzeWithRules({ ...input, symbol, thesis });
+      result = analyzeWithRules({ ...input, symbol, thesis, investingExperience });
     }
   } else {
-    result = analyzeWithRules({ ...input, symbol, thesis });
+    result = analyzeWithRules({ ...input, symbol, thesis, investingExperience });
   }
 
   const saved = await Analysis.create({
@@ -50,6 +52,7 @@ export async function analyze(req, res) {
     symbol,
     side: input.side,
     thesis,
+    investingExperience,
     snapshot: input.snapshot || {},
     provider,
     result,

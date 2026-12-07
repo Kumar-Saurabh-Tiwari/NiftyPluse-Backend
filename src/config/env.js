@@ -29,4 +29,7 @@ export const env = {
   brevoApiKey: process.env.BREVO_API_KEY?.trim() || '',
   brevoSenderEmail: process.env.BREVO_SENDER_EMAIL?.trim() || '',
   brevoSenderName: process.env.BREVO_SENDER_NAME?.trim() || 'NiftyPulse',
+  webPushPublicKey: process.env.WEB_PUSH_PUBLIC_KEY?.trim() || '',
+  webPushPrivateKey: process.env.WEB_PUSH_PRIVATE_KEY?.trim() || '',
+  webPushSubject: process.env.WEB_PUSH_SUBJECT?.trim() || '',
 };

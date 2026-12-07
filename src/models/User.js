@@ -12,6 +12,11 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    investingExperience: {
+      type: String,
+      enum: ['beginner', 'intermediate', 'advanced', null],
+      default: null,
+    },
     passwordHash: { type: String, required: true },
     emailVerified: { type: Boolean, default: true },
     emailVerificationCodeHash: { type: String, default: null },
@@ -25,6 +30,7 @@ const userSchema = new mongoose.Schema(
       marketDigest: { type: Boolean, default: true },
       fundUpdates: { type: Boolean, default: true },
     },
+    pushNotificationsEnabled: { type: Boolean, default: false },
     lastMarketDigestAt: { type: Date, default: null },
     refreshTokens: { type: [refreshTokenSchema], default: [] },
   },
@@ -36,6 +42,7 @@ userSchema.methods.toPublic = function toPublic() {
     id: this._id.toString(),
     name: this.name,
     email: this.email,
+    investingExperience: this.investingExperience || null,
     emailVerified: this.emailVerified !== false,
     createdAt: this.createdAt,
   };

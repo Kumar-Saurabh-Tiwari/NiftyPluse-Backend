@@ -242,8 +242,9 @@ export async function me(req, res) {
 }
 
 export async function updateMe(req, res) {
-  const { name } = req.validated.body;
-  req.user.name = name;
+  const { name, investingExperience } = req.validated.body;
+  if (name !== undefined) req.user.name = name;
+  if (investingExperience !== undefined) req.user.investingExperience = investingExperience;
   await req.user.save();
   res.json({ success: true, user: publicUser(req.user) });
 }

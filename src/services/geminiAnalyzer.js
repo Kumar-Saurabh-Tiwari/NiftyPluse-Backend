@@ -38,6 +38,7 @@ export async function analyzeWithGemini(input) {
     'Explain the snapshot for a retail investor who is about to buy, sell, or review a position.',
     'Do not promise returns, do not invent news, earnings, or support levels that are not in the input, and do not tell the user to place an order.',
     'If the snapshot is thin, lower confidence.',
+    'Tailor the explanation to the stated investing experience: define unfamiliar terms for beginners and keep intermediate or advanced explanations concise. Do not infer the user’s finances or suitability.',
     'Respond with JSON only, matching this shape:',
     '{ "stance": "bullish|bearish|neutral|cautious", "headline": "", "summary": "", "ifBuying": [""], "ifSelling": [""], "risks": [""], "whatWouldChangeTheView": [""], "confidence": "low|medium|high", "confidenceReason": "", "disclaimer": "" }',
     `Always set disclaimer to: ${DISCLAIMER}`,
@@ -46,6 +47,7 @@ export async function analyzeWithGemini(input) {
       name: input.name,
       side: input.side,
       thesis: input.thesis || '',
+      investingExperience: input.investingExperience || 'unspecified',
       snapshot: input.snapshot,
     })}`,
   ].join('\n');

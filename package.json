@@ -10,6 +10,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "digest": "node src/jobs/dailyDigest.js",
+    "alerts:check": "node src/jobs/checkPriceAlerts.js",
     "test": "node --test"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.9.5",
+    "web-push": "^4.0.0",
     "zod": "^3.24.2"
   }
 }

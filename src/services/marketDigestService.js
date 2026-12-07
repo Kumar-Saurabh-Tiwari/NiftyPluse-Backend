@@ -18,7 +18,7 @@ function yahooSymbol(symbol) {
   return `${normalized}.NS`;
 }
 
-async function fetchQuote(symbol) {
+export async function fetchMarketQuote(symbol) {
   const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol(symbol))}`);
   url.searchParams.set('range', '5d');
   url.searchParams.set('interval', '1d');
@@ -116,7 +116,7 @@ export async function sendDailyMarketDigests() {
     }
   }
 
-  const quoteValues = await fetchAll([...symbols], fetchQuote, 'stock quote');
+  const quoteValues = await fetchAll([...symbols], fetchMarketQuote, 'stock quote');
   const fundValues = await fetchAll([...fundCodes], fetchFund, 'fund NAV');
   const quotesBySymbol = new Map(quoteValues.filter(Boolean).map((quote) => [quote.symbol.toUpperCase(), quote]));
   const fundsByCode = new Map([...fundCodes].map((code, index) => [code, fundValues[index]]));

@@ -34,3 +34,14 @@ test('a flat review stays neutral', () => {
   assert.ok(result.ifSelling.length > 0);
   assert.ok(result.risks.length > 0);
 });
+
+test('beginner profiles receive plain-language market context', () => {
+  const result = analyzeWithRules({
+    symbol: 'TCS',
+    side: 'review',
+    investingExperience: 'beginner',
+    snapshot: { price: 4000, changePercent: 0.1, dayHigh: 4050, dayLow: 3980 },
+  });
+
+  assert.match(result.summary, /session high and low are today’s highest and lowest prices/i);
+});

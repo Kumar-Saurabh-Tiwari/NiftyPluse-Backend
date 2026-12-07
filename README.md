@@ -12,12 +12,15 @@ documents backend setup, configuration, routes, operations, and limitations.
 
 - Email-verified registration, password login, passwordless email OTP login,
   refresh/logout, and account profile/password management
+- Optional investing-experience profile context used to tailor AI explanations
 - MongoDB-backed dashboard preferences, watchlists, journal entries, and
   price alerts
 - AI-assisted buy/sell idea analysis using `@google/genai`, with a
   deterministic rules-based fallback when Gemini is not configured
 - Branded Brevo transactional emails for verification, login codes, and
   triggered price alerts
+- Standards-based Web Push notifications for saved price alerts, delivered
+  through browser service workers while the site is closed
 - Per-user interests for price alerts, weekday market/watchlist summaries,
   and NAV updates for pinned mutual funds
 - Request validation, authentication middleware, rate limits, secure HTTP
@@ -79,6 +82,9 @@ on `http://localhost:5000`; its health endpoint is
 | `BREVO_API_KEY` | For email | Brevo transactional API key |
 | `BREVO_SENDER_EMAIL` | For email | Verified sender address |
 | `BREVO_SENDER_NAME` | For email | Branded sender name |
+| `WEB_PUSH_PUBLIC_KEY` | For browser push | VAPID public key |
+| `WEB_PUSH_PRIVATE_KEY` | For browser push | Matching VAPID private key; keep secret |
+| `WEB_PUSH_SUBJECT` | For browser push | Contact URI such as `mailto:you@example.com` |
 
 Keep all backend credentials in this package's `.env` or deployment secret
 store. Do not put them in frontend `VITE_*` variables or commit `.env`.
@@ -90,6 +96,9 @@ are not suitable for deployment.
 - Registration creates a pending account and sends a six-digit verification
   code. The account is usable after verification.
 - Verified users can sign in with a password or request a one-time email code.
+- The account profile can optionally store investing experience (beginner,
+  intermediate, or advanced); email remains read-only. This only changes
+  explanation detail, not financial suitability or recommendations.
 - Codes expire after 10 minutes, are HMAC-hashed in MongoDB, and have a
   five-attempt limit. Code-request endpoints are rate-limited.
 - Email workflows require the Brevo API key, sender email, sender name, and a
@@ -101,6 +110,35 @@ are not suitable for deployment.
   different outbound IPs.
 - If email sending fails, the API reports an error; verify Brevo credentials,
   sender verification, and IP authorization before retrying.
+
+## Browser push notifications
+
+Web Push sends a popup for a saved price alert even after the dashboard tab is
+closed, provided the browser/device is online and allows background delivery.
+Users must sign in, enable browser notifications in **Settings → Alerts**,
+grant browser permission, and enable push for each price alert. The frontend
+registers `public/sw.js`; the backend saves each browser subscription and
+delivers signed notifications with VAPID.
+
+Generate a VAPID key pair in this package:
+
+```powershell
+npx web-push generate-vapid-keys
+```
+
+Set `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, and `WEB_PUSH_SUBJECT` in
+the backend `.env` or hosting-provider secret store. Keep the private key
+server-only. Browser push requires HTTPS in production; localhost is accepted
+for development. Permission can also be denied by browser or operating-system
+settings.
+
+In local development, the API process checks active alerts every five minutes
+during NSE market hours (09:15–15:30 Asia/Kolkata, weekdays). On Render, the
+`niftypulse-price-alerts` cron runs the same check every five minutes on
+weekdays; it skips times outside market hours. A check uses Yahoo Finance
+quotes, so provider delay, throttling, exchange holidays, and network outages
+can delay or prevent a notification. Alerts do not run while the machine or
+backend is offline.
 
 ## API routes
 
@@ -114,6 +152,7 @@ All endpoints are prefixed with `/api`.
 | Journal | `GET/POST /journal`; `PATCH/DELETE /journal/:id` |
 | Price alerts | `GET/POST /alerts`; `DELETE /alerts/:id`; `POST /alerts/check` |
 | Email preferences | `GET/PUT /notifications/preferences` |
+| Browser push | `GET /notifications/push`, `GET /notifications/push/public-key`, `POST/DELETE /notifications/push/subscriptions`, `DELETE /notifications/push/subscriptions/current` |
 | AI analysis | `POST /ai/analyze`; `GET /ai/history` |
 
 Account and personal-data routes require a bearer access token, except for
@@ -152,19 +191,23 @@ npm test
 npm run dev
 npm start
 npm run digest
+npm run alerts:check
 ```
 
 The Node test suite covers analysis rules, email rendering/escaping, and
-email preference/code validation. Avoid running the digest command as a test:
-it can send real messages.
+email preference/code validation, profile and push-subscription validation,
+and market-hours gating. The digest and alert-check commands can send real
+emails or push notifications; do not run them unless that is intended.
 
 ## Deployment and system limitations
 
 `render.yaml` defines a Render Node web service and weekday digest cron. Set
 `MONGO_URI`, unique strong JWT secrets, `CLIENT_ORIGIN`, and Brevo credentials
-as Render environment secrets. `GEMINI_API_KEY` is optional. Configure the
-production frontend's origin in `CLIENT_ORIGIN`. Authorize the Render
-service's outbound IP with Brevo if Brevo IP restrictions are enabled.
+as Render environment secrets. Set the three `WEB_PUSH_*` variables for
+browser push on both the API and price-alert cron. `GEMINI_API_KEY` is
+optional. Configure the production frontend's origin in `CLIENT_ORIGIN`.
+Authorize the Render service's outbound IP with Brevo if Brevo IP restrictions
+are enabled.
 
 System constraints to account for:
 

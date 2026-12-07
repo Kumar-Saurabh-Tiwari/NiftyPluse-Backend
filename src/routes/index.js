@@ -8,9 +8,11 @@ import * as workspace from '../controllers/workspaceController.js';
 import * as journal from '../controllers/journalController.js';
 import * as alerts from '../controllers/alertController.js';
 import * as ai from '../controllers/aiController.js';
+import * as pushNotifications from '../controllers/pushNotificationController.js';
 import { mongoState } from '../config/db.js';
 import { geminiConfigured } from '../services/geminiAnalyzer.js';
 import { brevoConfigured } from '../services/emailService.js';
+import { webPushConfigured } from '../services/pushNotificationService.js';
 import {
   analyzeSchema,
   checkAlertsSchema,
@@ -19,6 +21,8 @@ import {
   emailCodeRequestSchema,
   emailCodeVerifySchema,
   emailPreferencesSchema,
+  pushEndpointSchema,
+  pushSubscriptionSchema,
   idParamsSchema,
   listAnalysisSchema,
   loginSchema,
@@ -65,6 +69,7 @@ export function apiRouter() {
       mongo: mongoState(),
       ai: geminiConfigured() ? 'gemini' : 'rules',
       email: brevoConfigured() ? 'brevo' : 'off',
+      browserPush: webPushConfigured() ? 'configured' : 'off',
     });
   });
 
@@ -81,6 +86,11 @@ export function apiRouter() {
   router.post('/auth/password', requireAuth, validate(passwordSchema), asyncHandler(auth.changePassword));
   router.get('/notifications/preferences', requireAuth, asyncHandler(auth.getEmailPreferences));
   router.put('/notifications/preferences', requireAuth, validate(emailPreferencesSchema), asyncHandler(auth.updateEmailPreferences));
+  router.get('/notifications/push', requireAuth, asyncHandler(pushNotifications.getPushSettings));
+  router.get('/notifications/push/public-key', requireAuth, asyncHandler(pushNotifications.getVapidPublicKey));
+  router.post('/notifications/push/subscriptions', requireAuth, validate(pushSubscriptionSchema), asyncHandler(pushNotifications.subscribePush));
+  router.delete('/notifications/push/subscriptions/current', requireAuth, validate(pushEndpointSchema), asyncHandler(pushNotifications.removeCurrentSubscription));
+  router.delete('/notifications/push/subscriptions', requireAuth, asyncHandler(pushNotifications.disablePush));
 
   router.get('/workspace', requireAuth, asyncHandler(workspace.getWorkspace));
   router.put('/workspace', requireAuth, validate(workspaceSchema), asyncHandler(workspace.saveWorkspace));

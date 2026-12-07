@@ -11,7 +11,7 @@ function clip(items, limit = 4) {
  * Deterministic explanation used when Gemini is not configured or the model
  * response cannot be trusted. It describes the snapshot; it does not predict.
  */
-export function analyzeWithRules({ symbol, name, side, snapshot = {}, thesis = '' }) {
+export function analyzeWithRules({ symbol, name, side, snapshot = {}, thesis = '', investingExperience }) {
   const price = asNumber(snapshot.price);
   const changePercent = asNumber(snapshot.changePercent) ?? 0;
   const dayHigh = asNumber(snapshot.dayHigh);
@@ -81,7 +81,9 @@ export function analyzeWithRules({ symbol, name, side, snapshot = {}, thesis = '
         : side === 'sell'
           ? 'Treat the sell notes as checks before you exit.'
           : 'Use both lists to decide whether the original idea still holds.'
-    }`,
+    }${investingExperience === 'beginner'
+      ? ' In plain language, the session high and low are today’s highest and lowest prices; they are context, not guaranteed support or resistance.'
+      : ''}`,
     ifBuying,
     ifSelling,
     risks,

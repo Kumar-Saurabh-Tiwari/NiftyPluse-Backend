@@ -56,7 +56,50 @@ export const logoutSchema = z.object({
 });
 
 export const updateMeSchema = z.object({
-  body: z.object({ name: z.string().trim().min(2).max(60) }),
+  body: z
+    .object({
+      name: z.string().trim().min(2).max(60).optional(),
+      investingExperience: z.enum(['beginner', 'intermediate', 'advanced']).nullable().optional(),
+    })
+    .refine((value) => value.name !== undefined || value.investingExperience !== undefined, {
+      message: 'Provide at least one profile field to update.',
+    }),
+  query: z.object({}).passthrough(),
+  params: z.object({}).passthrough(),
+});
+
+const securePushEndpoint = z
+  .string()
+  .url()
+  .max(2048)
+  .refine((value) => {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return false;
+    const host = url.hostname.toLowerCase();
+    return (
+      host === 'fcm.googleapis.com' ||
+      host.endsWith('.fcm.googleapis.com') ||
+      host === 'updates.push.services.mozilla.com' ||
+      host.endsWith('.push.services.mozilla.com') ||
+      host.endsWith('.push.apple.com') ||
+      host.endsWith('.notify.windows.com')
+    );
+  }, 'Push endpoint must use HTTPS and a supported browser push service.');
+
+export const pushSubscriptionSchema = z.object({
+  body: z.object({
+    endpoint: securePushEndpoint,
+    keys: z.object({
+      p256dh: z.string().min(20).max(200),
+      auth: z.string().min(10).max(100),
+    }),
+  }),
+  query: z.object({}).passthrough(),
+  params: z.object({}).passthrough(),
+});
+
+export const pushEndpointSchema = z.object({
+  body: z.object({ endpoint: securePushEndpoint }),
   query: z.object({}).passthrough(),
   params: z.object({}).passthrough(),
 });
@@ -140,6 +183,7 @@ export const createAlertSchema = z.object({
     targetPrice: z.number().positive(),
     note: z.string().trim().max(240).optional().default(''),
     notifyByEmail: z.boolean().optional().default(true),
+    notifyByPush: z.boolean().optional().default(true),
   }),
   query: z.object({}).passthrough(),
   params: z.object({}).passthrough(),
